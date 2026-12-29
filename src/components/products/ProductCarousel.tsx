@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { getCarouselItems } from "@/lib/ssr-data.functions";
 import { Button } from "@/components/ui/button";
 import { ProductImage } from "@/components/shop/ProductImage";
 
@@ -55,6 +56,21 @@ export function ProductCarousel({
     const load = async () => {
       setLoading(true);
       try {
+        const copia = await getCarouselItems({
+          data: {
+            producto: productId,
+            categoria: categoryId ?? null,
+            padre: parentCategoryId ?? null,
+            modo: mode,
+            min: minItems,
+            max: maxItems,
+          },
+        }).catch(() => null);
+        if (copia?.items) {
+          setItems(copia.items as any);
+          return;
+        }
+
         let query = supabase
           .from("products")
           .select(

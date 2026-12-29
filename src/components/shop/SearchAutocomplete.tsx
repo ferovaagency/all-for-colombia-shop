@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Loader2, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getShopData } from "@/lib/ssr-data.functions";
 import { Input } from "@/components/ui/input";
 import { useDebounce } from "@/hooks/use-debounce";
 import { fuzzyIncludes, fuzzyScore } from "@/lib/fuzzy";
@@ -49,20 +49,10 @@ export function SearchAutocomplete({
   useEffect(() => {
     let cancel = false;
     (async () => {
-      const [p, c] = await Promise.all([
-        supabase
-          .from("products")
-          .select(
-            "id,slug,name,price,sale_price,sku,images,categories(slug,name),brands(slug,name)",
-          )
-          .eq("active", true)
-          .order("created_at", { ascending: false })
-          .limit(500),
-        supabase.from("categories").select("id,slug,name,parent_id").order("sort_order"),
-      ]);
+      const datos = await getShopData();
       if (cancel) return;
-      setProducts((p.data as any) || []);
-      setCats((c.data as any) || []);
+      setProducts(datos.products as any);
+      setCats(datos.categories as any);
     })();
     return () => {
       cancel = true;

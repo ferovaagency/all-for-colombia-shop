@@ -28,6 +28,19 @@ function writeCart(items: CartItem[]) {
   window.dispatchEvent(new CustomEvent("afa_cart_change"));
 }
 
+/** Pone los precios vigentes en el carrito. Devuelve los nombres de lo que cambió. */
+export function actualizarPrecios(precios: Record<string, number>): string[] {
+  const cambiados: string[] = [];
+  const items = readCart().map((i) => {
+    const precio = precios[i.id];
+    if (precio === undefined || precio === i.price) return i;
+    cambiados.push(i.name);
+    return { ...i, price: precio };
+  });
+  if (cambiados.length) writeCart(items);
+  return cambiados;
+}
+
 export function useCart() {
   const [items, setItems] = useState<CartItem[]>([]);
 

@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { createClient } from '@supabase/supabase-js';
+import { leerCopia } from '@/lib/copia.server';
 
 const SITE_URL = 'https://allforall.com.co';
 
@@ -45,7 +46,8 @@ export const Route = createFileRoute('/feed.xml')({
             process.env.VITE_SUPABASE_PUBLISHABLE_KEY!;
           const supabase = createClient(url, key);
 
-          const { data: products } = await supabase
+          const copia = await leerCopia<{ products: any[] }>('feed');
+          const { data: products } = copia ? { data: copia.products } : await supabase
             .from('products')
             .select(
               'id, slug, name, description, short_description, price, sale_price, stock, images, brand, category, sku, condition'

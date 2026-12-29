@@ -207,7 +207,12 @@ function HomePage() {
       </section>
 
       {/* ============ DESTACADOS — GRID DINÁMICO POR CATEGORÍA ============ */}
-      <DynamicCategoryGrid categories={categories} products={products} />
+      <DynamicCategoryGrid
+        categories={categories}
+        products={products}
+        initialDeal={initial.deal ?? null}
+        initialCoupons={initial.coupons ?? []}
+      />
 
       {/* ============ CATÁLOGO (estilo Samsung, 4 por vista + Ver más) ============ */}
       <HomeCatalog

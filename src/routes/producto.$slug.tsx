@@ -104,10 +104,18 @@ function ProductDetailPage() {
   const [product, setProduct] = useState<DBProduct | null>((initial as any)?.product ?? null);
   const [loading, setLoading] = useState(!(initial as any)?.product);
   const [imageIdx, setImageIdx] = useState(0);
-  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviews, setReviews] = useState<Review[]>((initial as any)?.reviews ?? []);
 
   useEffect(() => {
     setImageIdx(0);
+    // Lo normal: la ficha ya llegó con la página. El precio y las existencias se
+    // confirman en la base al abrir el carrito (useCartStock).
+    const cargado = (initial as any)?.product as DBProduct | null;
+    if (cargado?.slug === slug) {
+      setProduct(cargado);
+      setLoading(false);
+      return;
+    }
     (async () => {
       const { data } = await supabase
         .from("products")
@@ -118,16 +126,19 @@ function ProductDetailPage() {
       setProduct(data as DBProduct | null);
       setLoading(false);
     })();
-  }, [slug]);
+  }, [slug, initial]);
 
   useEffect(() => {
     if (!product?.id) return;
-    supabase
-      .from("product_reviews")
-      .select("*")
-      .eq("product_id", product.id)
-      .order("created_at", { ascending: true })
-      .then(({ data }) => setReviews((data || []) as Review[]));
+    const cargadas = (initial as any)?.product?.id === product.id && (initial as any)?.reviews;
+    if (cargadas) setReviews(cargadas as Review[]);
+    else
+      supabase
+        .from("product_reviews")
+        .select("*")
+        .eq("product_id", product.id)
+        .order("created_at", { ascending: true })
+        .then(({ data }) => setReviews((data || []) as Review[]));
     trackViewItem({
       item_id: product.sku || product.id,
       item_name: product.name,

@@ -35,7 +35,18 @@ export const saveChatConversation = createServerFn({ method: "POST" })
 
 // Recent completed orders for the social-proof popup, sanitized:
 // only first name, city and product name. No emails, phones, totals, etc.
-export const getSocialProofOrders = createServerFn({ method: "GET" }).handler(async () => {
+//
+// Cambian poco y se piden en cada página: el servidor los guarda 6 horas para no
+// despertar la base. No van en la copia del catálogo porque llevan nombres.
+type SocialProof = { orders: { firstName: string; city: string | null; productName: string }[] };
+const PEDIDOS_GUARDADOS = "https://allforall.com.co/_interno/pedidos-recientes";
+const guardados = async (): Promise<Cache | null> =>
+  typeof caches === "undefined" ? null : caches.open("allforall").catch(() => null);
+
+export const getSocialProofOrders = createServerFn({ method: "GET" }).handler(async (): Promise<SocialProof> => {
+  const cache = await guardados();
+  const previo = await cache?.match(PEDIDOS_GUARDADOS).catch(() => undefined);
+  if (previo) return previo.json();
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin
@@ -78,7 +89,11 @@ export const getSocialProofOrders = createServerFn({ method: "GET" }).handler(as
       return productName ? { firstName, city, productName } : null;
     });
 
-    return { orders: sanitized.filter((o): o is NonNullable<typeof o> => o !== null) };
+    const respuesta = { orders: sanitized.filter((o): o is NonNullable<typeof o> => o !== null) };
+    await cache
+      ?.put(PEDIDOS_GUARDADOS, Response.json(respuesta, { headers: { "Cache-Control": "max-age=21600" } }))
+      .catch(() => undefined);
+    return respuesta;
   } catch (error) {
     // If Supabase is unavailable, return empty orders instead of crashing
     console.error("Error fetching social proof orders:", error);

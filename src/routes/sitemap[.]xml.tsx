@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { createClient } from '@supabase/supabase-js';
+import { leerCopia } from '@/lib/copia.server';
 
 const SITE_URL = 'https://allforall.com.co';
 
@@ -33,20 +34,22 @@ export const Route = createFileRoute('/sitemap.xml')({
           urls.push(urlEntry(`${SITE_URL}/nosotros`, undefined, 'monthly', '0.5'));
           urls.push(urlEntry(`${SITE_URL}/legal`, undefined, 'yearly', '0.3'));
 
-          const { data: products } = await supabase
+          const copia = await leerCopia<{ products: any[]; categories: any[]; blogs: any[] }>('mapa');
+
+          const { data: products } = copia ? { data: copia.products } : await supabase
             .from('products').select('slug, updated_at').eq('active', true)
             .order('updated_at', { ascending: false });
           (products || []).forEach((p: any) => {
             urls.push(urlEntry(`${SITE_URL}/producto/${p.slug}`, p.updated_at, 'weekly', '0.8'));
           });
 
-          const { data: cats } = await supabase
+          const { data: cats } = copia ? { data: copia.categories } : await supabase
             .from('categories_with_products' as any).select('slug');
           (cats || []).forEach((c: any) => {
             urls.push(urlEntry(`${SITE_URL}/tienda?categoria=${c.slug}`, undefined, 'weekly', '0.7'));
           });
 
-          const { data: blogs } = await supabase
+          const { data: blogs } = copia ? { data: copia.blogs } : await supabase
             .from('blogs' as any).select('slug, fecha_publicacion, updated_at')
             .eq('publicado', true);
           (blogs || []).forEach((b: any) => {
