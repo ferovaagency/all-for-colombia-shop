@@ -3,7 +3,7 @@ import { ShoppingCart, Menu, X, ChevronDown, Sparkles, ArrowUpRight } from "luci
 import { useState, useEffect, useRef } from "react";
 import { useCart } from "@/lib/cart";
 import { Logo } from "@/components/layout/Logo";
-import { supabase } from "@/integrations/supabase/client";
+import { getCategoriesData } from "@/lib/ssr-data.functions";
 import { SearchAutocomplete } from "@/components/shop/SearchAutocomplete";
 import { FREE_SHIPPING_CITIES_TEXT, FREE_SHIPPING_HEADLINE } from "@/lib/shipping";
 import { cn } from "@/lib/utils";
@@ -38,11 +38,8 @@ export function Header() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase
-        .from("categories_with_products" as any)
-        .select("id, slug, name, parent_id, sort_order, product_count")
-        .order("sort_order", { ascending: true });
-      setCats(((data as any) || []) as Cat[]);
+      const { categories } = await getCategoriesData();
+      setCats(categories as Cat[]);
     })();
   }, []);
 

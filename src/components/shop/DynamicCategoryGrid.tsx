@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Sparkles, Tag } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { formatCOP } from "@/lib/cart";
 import { useCountdown } from "@/components/WeeklyDealCountdown";
 import { cn } from "@/lib/utils";
@@ -43,39 +42,23 @@ const OFERTAS = "__ofertas__";
 export function DynamicCategoryGrid({
   categories,
   products,
+  initialDeal,
+  initialCoupons,
 }: {
   categories: any[];
   products: Product[];
+  initialDeal: Deal | null;
+  initialCoupons: Coupon[];
 }) {
   const [deal, setDeal] = useState<Deal | null>(null);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [tab, setTab] = useState<string>(OFERTAS);
 
+  // Después de cargar: la cuenta regresiva depende de la hora de cada visitante.
   useEffect(() => {
-    (async () => {
-      const [dealRes, couponRes] = await Promise.all([
-        supabase
-          .from("weekly_deals")
-          .select(
-            "id, discount_percent, reveal_at, ends_at, teaser_images, product:products(slug, name, price, images)",
-          )
-          .eq("is_active", true)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase
-          .from("promo_coupons")
-          .select(
-            "id, code, headline, discount_percent, image_url, product:products(slug, name, price, images)",
-          )
-          .eq("is_active", true)
-          .order("sort_order", { ascending: true })
-          .limit(4),
-      ]);
-      setDeal((dealRes.data as unknown as Deal) ?? null);
-      // La tabla puede no existir todavía (migración pendiente): degradar sin romper.
-      setCoupons(((couponRes.data as unknown as Coupon[]) ?? []).filter((c) => c.product));
-    })();
+    setDeal(initialDeal);
+    setCoupons(initialCoupons.filter((c) => c.product));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const parentCats = useMemo(() => categories.filter((c: any) => !c.parent_id), [categories]);
